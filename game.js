@@ -44,6 +44,10 @@ const EXTRA_WEIGHT = 0.6;
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 const MAX_START_LEVEL = 10;
+const TSPIN_SCORES = [400, 800, 1200, 1600]; // T-spin con 0..3 líneas
+const COMBO_BONUS = 50;
+const PERFECT_CLEAR_BONUS = 2000;
+const T_TYPE = 3;
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -56,6 +60,9 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const fxEl = document.getElementById('fx');
+const comboEl = document.getElementById('combo');
+const muteBtn = document.getElementById('mute-toggle');
 const pauseMenu = document.getElementById('pause-menu');
 const resumeBtn = document.getElementById('resume-btn');
 const pauseRestartBtn = document.getElementById('pause-restart-btn');
@@ -67,6 +74,7 @@ let startLevel = 1; // nivel elegido para la próxima partida
 let gameStartLevel; // nivel inicial de la partida en curso
 let started = false; // false hasta que se pulsa Jugar en la pantalla de inicio
 let comboRun, maxComboRun; // piezas seguidas que limpian líneas: actual y máximo de la partida
+let combo = -1, backToBack = false, lastMoveRotation = false, muted = false, audioCtx = null;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -115,6 +123,7 @@ function tryRotate() {
     if (!collide(rotated, current.x + kick, current.y)) {
       current.shape = rotated;
       current.x += kick;
+      lastMoveRotation = true;
       return;
     }
   }
@@ -131,7 +140,18 @@ function dropIntervalFor(lvl) {
   return Math.max(100, 1000 - (lvl - 1) * 90);
 }
 
-function clearLines() {
+// T-spin: pieza T, último movimiento una rotación y >= 3 de las 4 esquinas del 3x3 ocupadas
+function isTSpin() {
+  if (current.type !== T_TYPE || !lastMoveRotation) return false;
+  let filled = 0;
+  for (const [dr, dc] of [[0, 0], [0, 2], [2, 0], [2, 2]]) {
+    const x = current.x + dc, y = current.y + dr;
+    if (x < 0 || x >= COLS || y >= ROWS || (y >= 0 && board[y][x])) filled++;
+  }
+  return filled >= 3;
+}
+
+function clearLines(tspin) {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
     if (board[r].every(v => v !== 0)) {
@@ -141,9 +161,28 @@ function clearLines() {
       r++;
     }
   }
+  if (cleared || tspin) {
+    const difficult = tspin || cleared === 4;
+    let pts = tspin ? TSPIN_SCORES[cleared] : LINE_SCORES[cleared];
+    const b2b = cleared > 0 && difficult && backToBack;
+    if (b2b) pts = Math.floor(pts * 1.5);
+    if (cleared) {
+      backToBack = difficult;
+      combo++;
+      pts += Math.max(0, combo) * COMBO_BONUS;
+    } else {
+      combo = -1; // T-spin sin líneas: puntúa pero rompe el combo
+    }
+    const perfect = cleared > 0 && board.every(row => row.every(v => v === 0));
+    if (perfect) pts += PERFECT_CLEAR_BONUS;
+    score += pts * level;
+    triggerEffects({ combo, tspin, b2b, cleared, perfect });
+  } else {
+    combo = -1;
+    updateComboHUD();
+  }
   if (cleared) {
     lines += cleared;
-    score += (LINE_SCORES[cleared] || 0) * level;
     level = gameStartLevel + Math.floor(lines / 10);
     dropInterval = dropIntervalFor(level);
     updateHUD();
@@ -160,6 +199,7 @@ function ghostY() {
 function hardDrop() {
   const gy = ghostY();
   score += (gy - current.y) * 2;
+  if (gy !== current.y) lastMoveRotation = false;
   current.y = gy;
   lockPiece();
 }
@@ -167,6 +207,7 @@ function hardDrop() {
 function softDrop() {
   if (!collide(current.shape, current.x, current.y + 1)) {
     current.y++;
+    lastMoveRotation = false;
     score += 1;
     updateHUD();
   } else {
@@ -175,10 +216,12 @@ function softDrop() {
 }
 
 function lockPiece() {
+  const tspin = isTSpin();
   merge();
-  const cleared = clearLines();
+  const cleared = clearLines(tspin);
   comboRun = cleared ? comboRun + 1 : 0;
   maxComboRun = Math.max(maxComboRun, comboRun);
+  lastMoveRotation = false;
   // Recompensa: tras un Tetris la siguiente ficha es la single 1x1
   if (cleared === 4) next = randomPiece(SINGLE);
   spawn();
@@ -191,6 +234,61 @@ function spawn() {
     endGame();
   }
   drawNext();
+}
+
+// ---- Efectos visuales y sonoros ----
+function beep(freq, start, dur, type = 'square', vol = 0.06) {
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime + start;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  } catch (e) {}
+}
+
+function playEffectSound({ combo, tspin, b2b, cleared, perfect }) {
+  const base = 440 * Math.pow(2, Math.min(Math.max(combo, 0), 12) / 12);
+  beep(base, 0, 0.12);
+  beep(base * 1.25, 0.08, 0.12);
+  if (cleared >= 4 || tspin) beep(base * 1.5, 0.16, 0.18);
+  if (b2b) beep(base * 2, 0.24, 0.18, 'triangle');
+  if (perfect) [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.3 + i * 0.1, 0.2, 'triangle'));
+}
+
+function showPopup(text, cls) {
+  const el = document.createElement('div');
+  el.className = 'fx-popup ' + (cls || '');
+  el.textContent = text;
+  fxEl.appendChild(el);
+  el.addEventListener('animationend', () => el.remove());
+}
+
+function triggerEffects(info) {
+  const names = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'TETRIS'];
+  if (info.tspin) showPopup(`T-SPIN${info.cleared ? ' ' + names[info.cleared] : ''}`, 'fx-tspin');
+  else if (info.cleared === 4) showPopup('TETRIS', 'fx-tetris');
+  if (info.b2b) showPopup('BACK-TO-BACK', 'fx-b2b');
+  if (info.combo >= 1) showPopup(`COMBO x${info.combo + 1}`, 'fx-combo');
+  if (info.perfect) showPopup('PERFECT CLEAR!', 'fx-perfect');
+  if (info.cleared) {
+    canvas.classList.remove('flash');
+    void canvas.offsetWidth;
+    canvas.classList.add('flash');
+  }
+  updateComboHUD();
+  playEffectSound(info);
+}
+
+function updateComboHUD() {
+  comboEl.textContent = combo >= 1 ? `x${combo + 1}` : '-';
 }
 
 function updateHUD() {
@@ -313,6 +411,7 @@ function loop(ts) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
       current.y++;
+      lastMoveRotation = false;
     } else {
       lockPiece();
     }
@@ -335,6 +434,11 @@ function init() {
   paused = false;
   gameOver = false;
   dropInterval = dropIntervalFor(level);
+  combo = -1;
+  backToBack = false;
+  lastMoveRotation = false;
+  fxEl.textContent = '';
+  updateComboHUD();
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
@@ -367,10 +471,10 @@ document.addEventListener('keydown', e => {
   }
   switch (e.code) {
     case 'ArrowLeft':
-      if (!collide(current.shape, current.x - 1, current.y)) current.x--;
+      if (!collide(current.shape, current.x - 1, current.y)) { current.x--; lastMoveRotation = false; }
       break;
     case 'ArrowRight':
-      if (!collide(current.shape, current.x + 1, current.y)) current.x++;
+      if (!collide(current.shape, current.x + 1, current.y)) { current.x++; lastMoveRotation = false; }
       break;
     case 'ArrowDown':
       softDrop();
@@ -391,6 +495,13 @@ restartBtn.addEventListener('click', init);
 resumeBtn.addEventListener('click', togglePause);
 pauseRestartBtn.addEventListener('click', init);
 pauseControlsBtn.addEventListener('click', () => showControls(pauseControls.hidden));
+
+muteBtn.addEventListener('click', () => {
+  muted = !muted;
+  muteBtn.setAttribute('aria-pressed', String(muted));
+  muteBtn.textContent = muted ? '🔇' : '🔊';
+  muteBtn.blur(); // evita que Space active el botón
+});
 
 // ---- Nivel inicial ----
 // Rellena cada hueco [data-start-level] con un selector; todos comparten startLevel.
