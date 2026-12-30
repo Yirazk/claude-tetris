@@ -41,6 +41,7 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let comboRun, maxComboRun; // piezas seguidas que limpian líneas: actual y máximo de la partida
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -137,7 +138,10 @@ function softDrop() {
 
 function lockPiece() {
   merge();
+  const linesBefore = lines;
   clearLines();
+  comboRun = lines > linesBefore ? comboRun + 1 : 0;
+  maxComboRun = Math.max(maxComboRun, comboRun);
   spawn();
 }
 
@@ -228,6 +232,7 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  Records.gameOver({ score, lines, level, combo: maxComboRun }); // tras mostrar el overlay, para poder dar el foco
 }
 
 function togglePause() {
@@ -262,6 +267,9 @@ function loop(ts) {
 }
 
 function init() {
+  Records.newGame();
+  comboRun = 0;
+  maxComboRun = 0;
   board = createBoard();
   score = 0;
   lines = 0;
@@ -280,6 +288,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target.matches?.('input, select, textarea')) return; // escribir no mueve piezas
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {

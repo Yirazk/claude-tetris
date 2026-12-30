@@ -42,6 +42,18 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Tabla de records** local: top 5 con nombre, mejor combo y líneas máximas.
+
+---
+
+## Records
+
+Se guardan en el navegador (`localStorage`, clave `records`) y se muestran en la pantalla de Game Over.
+
+- **Top 5** ordenado por puntuación, con nombre, puntos, líneas y nivel. Si tu puntuación (mayor que 0) entra en la tabla, escribe tu nombre (máximo 12 caracteres) y pulsa `Enter` o **Guardar**. Si reinicias, recargas o cierras la página sin guardar, se guarda con lo escrito o como `Anónimo`.
+- **Mejor combo**: máximo de piezas consecutivas fijadas que limpian al menos una línea.
+- **Líneas máximas** en una sola partida.
+- **Borrar records** elimina todo, previa confirmación.
 
 ---
 
@@ -90,7 +102,7 @@ Después abre `http://localhost:8000` en el navegador.
 
 ## Cómo funciona
 
-El juego se compone de tres archivos que cooperan:
+El juego se compone de cuatro archivos que cooperan:
 
 ### 1. `index.html`
 
@@ -117,6 +129,10 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+
+### 4. `records.js`
+
+Gestiona la tabla de records: lee y escribe en `localStorage` (tolerando datos corruptos), pinta la tabla en cada elemento `[data-records]` y controla el formulario del nombre. Se carga antes que `game.js`, que lo avisa al terminar (`Records.gameOver`) y al empezar (`Records.newGame`) cada partida.
 
 ### Flujo del juego
 
@@ -159,6 +175,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
 ├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── records.js      # Tabla de records en localStorage
 └── README.md
 ```
 
