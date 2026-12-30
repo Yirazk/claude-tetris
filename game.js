@@ -13,6 +13,11 @@ const COLORS = [
   '#e57373', // Z - red
   '#90caf9', // J - pale blue
   '#ffb74d', // L - orange
+  '#f06292', // + - pink
+  '#4db6ac', // U - teal
+  '#a1887f', // Y - brown
+  '#fff176', // single 1x1 - light yellow
+  '#b0bec5', // hueca 3x3 - grey
 ];
 
 const PIECES = [
@@ -24,7 +29,18 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
+  [[0,8,0],[8,8,8],[0,8,0]],                  // + (extra)
+  [[9,0,9],[9,0,9],[9,9,9]],                  // U (extra)
+  [[10,0,10],[0,10,0],[0,10,0]],              // Y (extra)
+  [[11]],                                      // single 1x1 (recompensa tras Tetris)
+  [[12,12,12],[12,0,12],[12,12,12]],          // 3x3 hueca (reto)
 ];
+
+const SINGLE = 11;
+// Piezas extra que salen al azar (la single solo sale como recompensa).
+// Peso 1 = pieza normal; las extra pesan algo menos.
+const EXTRA_TYPES = [8, 9, 10, 12];
+const EXTRA_WEIGHT = 0.6;
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 const MAX_START_LEVEL = 10;
@@ -56,8 +72,16 @@ function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
-function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
+function randomType() {
+  const total = 7 + EXTRA_TYPES.length * EXTRA_WEIGHT;
+  let roll = Math.random() * total;
+  if (roll < 7) return Math.floor(roll) + 1;
+  roll -= 7;
+  return EXTRA_TYPES[Math.min(EXTRA_TYPES.length - 1, Math.floor(roll / EXTRA_WEIGHT))];
+}
+
+function randomPiece(forcedType) {
+  const type = forcedType || randomType();
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
@@ -124,6 +148,7 @@ function clearLines() {
     dropInterval = dropIntervalFor(level);
     updateHUD();
   }
+  return cleared;
 }
 
 function ghostY() {
@@ -151,10 +176,11 @@ function softDrop() {
 
 function lockPiece() {
   merge();
-  const linesBefore = lines;
-  clearLines();
-  comboRun = lines > linesBefore ? comboRun + 1 : 0;
+  const cleared = clearLines();
+  comboRun = cleared ? comboRun + 1 : 0;
   maxComboRun = Math.max(maxComboRun, comboRun);
+  // Recompensa: tras un Tetris la siguiente ficha es la single 1x1
+  if (cleared === 4) next = randomPiece(SINGLE);
   spawn();
 }
 
