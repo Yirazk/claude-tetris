@@ -41,6 +41,7 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let started = false; // false hasta que se pulsa Jugar en la pantalla de inicio
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -194,8 +195,8 @@ function draw() {
     for (let c = 0; c < COLS; c++)
       drawBlock(ctx, c, r, board[r][c], BLOCK);
 
-  // al terminar solo se muestra el tablero: la ficha nueva no cabe
-  if (gameOver) return;
+  // sin partida no hay ficha; al terminar solo se muestra el tablero: la ficha nueva no cabe
+  if (!started || gameOver) return;
 
   // ghost
   const gy = ghostY();
@@ -213,6 +214,7 @@ function draw() {
 function drawNext() {
   const NB = 30;
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  if (!next) return;
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -231,7 +233,7 @@ function endGame() {
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (!started || gameOver) return;
   paused = !paused;
   if (!paused) {
     lastTime = performance.now();
@@ -262,6 +264,7 @@ function loop(ts) {
 }
 
 function init() {
+  started = true;
   board = createBoard();
   score = 0;
   lines = 0;
@@ -280,6 +283,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (!started) return;
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -306,6 +310,16 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 
+// ---- Pantalla de inicio ----
+const startScreen = document.getElementById('start-screen');
+const playBtn = document.getElementById('play-btn');
+
+playBtn.addEventListener('click', () => {
+  startScreen.classList.add('hidden');
+  playBtn.blur(); // evita que Space active el botón
+  init();
+});
+
 // ---- Tema claro/oscuro ----
 const themeBtn = document.getElementById('theme-toggle');
 let gridColor = '#22222e';
@@ -328,4 +342,7 @@ let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark'; } catch (e) {}
 applyTheme(savedTheme);
 
-init();
+// tablero vacío de fondo: la partida no empieza hasta pulsar Jugar
+board = createBoard();
+started = false;
+draw();

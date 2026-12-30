@@ -41,6 +41,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
+- **Pantalla de inicio** con botón **Jugar**: la partida no empieza hasta pulsarlo.
 - **Pausa** y **Game Over** con opción de reinicio.
 
 ---
@@ -78,6 +79,8 @@ Después abre `http://localhost:8000` en el navegador.
 
 ## Controles
 
+Al abrir la página se muestra la pantalla de inicio; pulsa **Jugar** para empezar. Hasta entonces las teclas del juego no hacen nada.
+
 | Tecla     | Acción                            |
 | --------- | --------------------------------- |
 | `←` / `→` | Mover la pieza horizontalmente    |
@@ -98,6 +101,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Una pantalla de inicio (`#start-screen`) con el título y el botón **Jugar**.
 - Un overlay para los estados **PAUSA** y **GAME OVER**.
 
 ### 2. `style.css`
@@ -121,7 +125,11 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+carga de la página
+  └─ tablero vacío y pantalla de inicio (started = false)
+        ↓ botón Jugar
 init()
+  ├─ started = true
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
   ├─ spawn()                        → mueve next a current y genera nueva next
