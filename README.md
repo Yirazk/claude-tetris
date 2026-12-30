@@ -45,6 +45,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Menú de pausa** (reanudar, reiniciar y ver controles) y **Game Over** con opción de reinicio.
 - **Tema claro/oscuro** y **skins** seleccionables, con la preferencia guardada en el navegador.
 - **Nivel inicial** seleccionable (1 a 10) para la próxima partida.
+- **Pantalla de inicio** con botón **Jugar**: la partida no empieza hasta pulsarlo.
 
 ---
 
@@ -80,6 +81,8 @@ Después abre `http://localhost:8000` en el navegador.
 ---
 
 ## Controles
+
+Al abrir la página se muestra la pantalla de inicio; pulsa **Jugar** para empezar. Hasta entonces las teclas del juego no hacen nada.
 
 | Tecla        | Acción                            |
 | ------------ | --------------------------------- |
@@ -126,6 +129,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Una pantalla de inicio (`#start-screen`) con el título y el botón **Jugar**.
 - Un menú de pausa (`#pause-menu`) y un overlay para el **GAME OVER** (`#overlay`).
 
 ### 2. `style.css`
@@ -153,7 +157,11 @@ Define `SKINS` (etiqueta, colores y función de dibujo de cada skin) y la skin a
 ### Flujo del juego
 
 ```
+carga de la página
+  └─ tablero vacío y pantalla de inicio (started = false)
+        ↓ botón Jugar
 init()
+  ├─ started = true
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
   ├─ spawn()                        → mueve next a current y genera nueva next

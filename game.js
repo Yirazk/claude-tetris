@@ -49,6 +49,7 @@ const pauseControls = document.getElementById('pause-controls');
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let startLevel = 1; // nivel elegido para la próxima partida
 let gameStartLevel; // nivel inicial de la partida en curso
+let started = false; // false hasta que se pulsa Jugar en la pantalla de inicio
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -203,8 +204,8 @@ function draw() {
     for (let c = 0; c < COLS; c++)
       drawBlock(ctx, c, r, board[r][c], BLOCK);
 
-  // al terminar solo se muestra el tablero: la ficha nueva no cabe
-  if (gameOver) return;
+  // sin partida no hay ficha; al terminar solo se muestra el tablero: la ficha nueva no cabe
+  if (!started || gameOver) return;
 
   // ghost
   const gy = ghostY();
@@ -222,6 +223,7 @@ function draw() {
 function drawNext() {
   const NB = 30;
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  if (!next) return;
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -260,7 +262,7 @@ function closePauseMenu() {
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (!started || gameOver) return;
   paused = !paused;
   if (paused) {
     cancelAnimationFrame(animId);
@@ -290,6 +292,7 @@ function loop(ts) {
 }
 
 function init() {
+  started = true;
   board = createBoard();
   score = 0;
   lines = 0;
@@ -312,6 +315,7 @@ function init() {
 
 document.addEventListener('keydown', e => {
   if (e.target.closest?.('input, select, textarea')) return;
+  if (!started) return;
   if (e.code === 'KeyP' || e.code === 'Escape') {
     if (!e.repeat) togglePause();
     return;
@@ -380,6 +384,16 @@ const startLevelSelects = Array.from(document.querySelectorAll('[data-start-leve
   label.append('Nivel inicial', select);
   slot.append(label);
   return select;
+});
+
+// ---- Pantalla de inicio ----
+const startScreen = document.getElementById('start-screen');
+const playBtn = document.getElementById('play-btn');
+
+playBtn.addEventListener('click', () => {
+  startScreen.classList.add('hidden');
+  playBtn.blur(); // evita que Space active el botón
+  init();
 });
 
 // ---- Tema claro/oscuro y skins ----
@@ -452,4 +466,7 @@ let savedSkin = 'retro';
 try { savedSkin = localStorage.getItem('skin'); } catch (e) {}
 applySkin(savedSkin);
 
-init();
+// tablero vacío de fondo: la partida no empieza hasta pulsar Jugar
+board = createBoard();
+started = false;
+draw();
