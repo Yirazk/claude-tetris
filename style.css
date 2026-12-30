@@ -184,7 +184,8 @@ kbd {
   background: #9bbdff;
 }
 
-#theme-toggle {
+#theme-toggle,
+#mute-toggle {
   position: absolute;
   top: 16px;
   right: 16px;
@@ -197,6 +198,64 @@ kbd {
   cursor: pointer;
 }
 
-#theme-toggle:hover {
+#theme-toggle:hover,
+#mute-toggle:hover {
   border-color: #7aa2f7;
+}
+
+#mute-toggle {
+  right: auto;
+  left: 16px;
+}
+
+/* ---- Efectos de combo ---- */
+.board-wrap {
+  position: relative;
+}
+
+#fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.fx-popup {
+  font-weight: 800;
+  font-size: 26px;
+  letter-spacing: 2px;
+  text-shadow: 0 0 12px currentColor, 0 2px 4px rgba(0, 0, 0, 0.6);
+  animation: fx-rise 1.2s ease-out forwards;
+}
+
+.fx-tetris { color: #4dd0e1; }
+.fx-tspin { color: #ba68c8; }
+.fx-b2b { color: #ffb74d; font-size: 20px; }
+.fx-combo { color: #ffd54f; }
+.fx-perfect { color: #81c784; font-size: 30px; }
+
+@keyframes fx-rise {
+  0% { opacity: 0; transform: translateY(20px) scale(0.6); }
+  15% { opacity: 1; transform: translateY(0) scale(1.15); }
+  30% { transform: scale(1); }
+  100% { opacity: 0; transform: translateY(-50px) scale(1); }
+}
+
+#board.flash {
+  animation: board-flash 0.35s ease-out;
+}
+
+@keyframes board-flash {
+  0% { box-shadow: 0 0 60px 10px #fff; }
+  100% { box-shadow: 0 0 40px var(--shadow); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-popup { animation-duration: 2s; transform: none; }
+  #board.flash { animation: none; }
 }

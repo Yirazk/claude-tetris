@@ -8,10 +8,14 @@
 </head>
 <body>
   <button id="theme-toggle" type="button" aria-pressed="false" aria-label="Cambiar tema claro/oscuro">🌙</button>
+  <button id="mute-toggle" type="button" aria-pressed="false" aria-label="Silenciar efectos de sonido">🔊</button>
   <h1 class="game-title"><span class="title-claude">Claude</span><span class="title-tetris">Tetris</span></h1>
   <div class="wrapper">
     <div class="game-container">
-      <canvas id="board" width="300" height="600"></canvas>
+      <div class="board-wrap">
+        <canvas id="board" width="300" height="600"></canvas>
+        <div id="fx" aria-live="polite"></div>
+      </div>
 
       <aside class="panel">
         <div class="panel-section">
@@ -25,6 +29,11 @@
         <div class="panel-section">
           <span class="label">LEVEL</span>
           <span class="value" id="level">1</span>
+        </div>
+
+        <div class="panel-section">
+          <span class="label">COMBO</span>
+          <span class="value" id="combo">-</span>
         </div>
 
         <div class="panel-section">
