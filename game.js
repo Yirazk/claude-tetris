@@ -39,6 +39,11 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const pauseMenu = document.getElementById('pause-menu');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseRestartBtn = document.getElementById('pause-restart-btn');
+const pauseControlsBtn = document.getElementById('pause-controls-btn');
+const pauseControls = document.getElementById('pause-controls');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
@@ -227,17 +232,36 @@ function endGame() {
   overlay.classList.remove('hidden');
 }
 
+// teclas pulsadas durante la partida desde la última pausa: solo estas pueden autorrepetirse
+const freshKeys = new Set();
+
+function showControls(visible) {
+  pauseControls.hidden = !visible;
+  pauseControlsBtn.setAttribute('aria-expanded', String(visible));
+}
+
+function openPauseMenu() {
+  freshKeys.clear();
+  showControls(false);
+  pauseMenu.classList.remove('hidden');
+  resumeBtn.focus();
+}
+
+function closePauseMenu() {
+  if (pauseMenu.contains(document.activeElement)) document.activeElement.blur();
+  pauseMenu.classList.add('hidden');
+}
+
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
-  if (!paused) {
+  if (paused) {
+    cancelAnimationFrame(animId);
+    openPauseMenu();
+  } else {
+    closePauseMenu();
     lastTime = performance.now();
     loop(lastTime);
-  } else {
-    cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
   }
 }
 
@@ -272,14 +296,29 @@ function init() {
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  closePauseMenu();
+  freshKeys.clear();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
   if (e.target.closest?.('input, select, textarea')) return;
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
+  if (paused) {
+    // una tecla mantenida desde la partida no debe activar el botón enfocado
+    if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) e.preventDefault();
+    return;
+  }
+  if (gameOver) return;
+  if (!e.repeat) freshKeys.add(e.code);
+  else if (!freshKeys.has(e.code)) {
+    if (e.code === 'Space') e.preventDefault();
+    return;
+  }
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -303,6 +342,9 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+resumeBtn.addEventListener('click', togglePause);
+pauseRestartBtn.addEventListener('click', init);
+pauseControlsBtn.addEventListener('click', () => showControls(pauseControls.hidden));
 
 // ---- Tema claro/oscuro y skins ----
 const themeBtn = document.getElementById('theme-toggle');
@@ -336,6 +378,7 @@ themeBtn.addEventListener('click', () => {
   applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
   redraw(); // actualiza la rejilla si el juego está en pausa
   themeBtn.blur(); // evita que Space active el botón
+  if (paused) resumeBtn.focus(); // el menú de pausa conserva el foco
 });
 
 function applySkin(name) {
