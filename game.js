@@ -50,6 +50,7 @@ let board, current, next, score, lines, level, paused, gameOver, lastTime, dropA
 let startLevel = 1; // nivel elegido para la próxima partida
 let gameStartLevel; // nivel inicial de la partida en curso
 let started = false; // false hasta que se pulsa Jugar en la pantalla de inicio
+let comboRun, maxComboRun; // piezas seguidas que limpian líneas: actual y máximo de la partida
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -150,7 +151,10 @@ function softDrop() {
 
 function lockPiece() {
   merge();
+  const linesBefore = lines;
   clearLines();
+  comboRun = lines > linesBefore ? comboRun + 1 : 0;
+  maxComboRun = Math.max(maxComboRun, comboRun);
   spawn();
 }
 
@@ -239,6 +243,7 @@ function endGame() {
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  Records.gameOver({ score, lines, level, combo: maxComboRun }); // tras mostrar el overlay, para poder dar el foco
 }
 
 // teclas pulsadas durante la partida desde la última pausa: solo estas pueden autorrepetirse
@@ -293,6 +298,9 @@ function loop(ts) {
 
 function init() {
   started = true;
+  Records.newGame();
+  comboRun = 0;
+  maxComboRun = 0;
   board = createBoard();
   score = 0;
   lines = 0;

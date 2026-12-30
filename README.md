@@ -46,6 +46,18 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Tema claro/oscuro** y **skins** seleccionables, con la preferencia guardada en el navegador.
 - **Nivel inicial** seleccionable (1 a 10) para la próxima partida.
 - **Pantalla de inicio** con botón **Jugar**: la partida no empieza hasta pulsarlo.
+- **Tabla de records** local: top 5 con nombre, mejor combo y líneas máximas.
+
+---
+
+## Records
+
+Se guardan en el navegador (`localStorage`, clave `records`) y se muestran en la pantalla de Game Over.
+
+- **Top 5** ordenado por puntuación, con nombre, puntos, líneas y nivel. Si tu puntuación (mayor que 0) entra en la tabla, escribe tu nombre (máximo 12 caracteres) y pulsa `Enter` o **Guardar**. Si reinicias, recargas o cierras la página sin guardar, se guarda con lo escrito o como `Anónimo`.
+- **Mejor combo**: máximo de piezas consecutivas fijadas que limpian al menos una línea.
+- **Líneas máximas** en una sola partida.
+- **Borrar records** elimina todo, previa confirmación.
 
 ---
 
@@ -154,6 +166,10 @@ Contiene toda la lógica del juego. A grandes rasgos:
 
 Define `SKINS` (etiqueta, colores y función de dibujo de cada skin) y la skin activa, `currentSkin`. Se carga antes que `game.js`, cuyo `drawBlock` delega en ella; si una skin no define un color se usa el de `COLORS`. Los colores de la página se cambian en `style.css` con los selectores `[data-skin="…"]`.
 
+### 5. `records.js`
+
+Gestiona la tabla de records: lee y escribe en `localStorage` (tolerando datos corruptos), pinta la tabla en cada elemento `[data-records]` y controla el formulario del nombre. Se carga antes que `game.js`, que lo avisa al terminar (`Records.gameOver`) y al empezar (`Records.newGame`) cada partida.
+
 ### Flujo del juego
 
 ```
@@ -200,6 +216,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── style.css       # Estilos del juego, temas y skins
 ├── skins.js        # Colores y dibujo de cada skin
 ├── game.js         # Toda la lógica del Tetris
+├── records.js      # Tabla de records en localStorage
 └── README.md
 ```
 

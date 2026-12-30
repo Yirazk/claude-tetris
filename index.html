@@ -79,12 +79,21 @@
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
         <div data-start-level></div>
+        <div id="gameover-records" class="hidden">
+          <p id="record-notice" class="hidden">★ ¡NUEVO RÉCORD! ★</p>
+          <form id="record-form" class="hidden" autocomplete="off">
+            <input id="record-name" type="text" maxlength="12" placeholder="Tu nombre" aria-label="Tu nombre" />
+            <button type="submit">Guardar</button>
+          </form>
+          <div data-records></div>
+        </div>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
   </div>
 
   <script src="skins.js"></script>
+  <script src="records.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
