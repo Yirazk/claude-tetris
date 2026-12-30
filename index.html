@@ -8,6 +8,7 @@
 </head>
 <body>
   <button id="theme-toggle" type="button" aria-pressed="false" aria-label="Cambiar tema claro/oscuro">🌙</button>
+  <select id="skin-select" aria-label="Skin del juego"></select>
   <h1 class="game-title"><span class="title-claude">Claude</span><span class="title-tetris">Tetris</span></h1>
   <div class="wrapper">
     <div class="game-container">
@@ -39,21 +40,60 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
       </aside>
+    </div>
+
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-labelledby="pause-title">
+      <div class="overlay-box">
+        <p id="pause-title">PAUSA</p>
+        <button id="resume-btn" type="button">Reanudar</button>
+        <button id="pause-restart-btn" type="button">Reiniciar</button>
+        <button id="pause-controls-btn" type="button" aria-expanded="false" aria-controls="pause-controls">Ver controles</button>
+        <div id="pause-controls" class="controls" hidden>
+          <ul>
+            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+            <li><kbd>↑</kbd><kbd>X</kbd> rotar</li>
+            <li><kbd>↓</kbd> bajar</li>
+            <li><kbd>Space</kbd> caída</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
+          </ul>
+        </div>
+        <div data-start-level></div>
+      </div>
+    </div>
+
+    <div id="start-screen" class="overlay">
+      <div class="overlay-box">
+        <p id="start-title">TETRIS</p>
+        <div data-start-level></div>
+        <button id="play-btn" type="button">Jugar</button>
+        <div data-records></div>
+      </div>
     </div>
 
     <div id="overlay" class="overlay hidden">
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div data-start-level></div>
+        <div id="gameover-records" class="hidden">
+          <p id="record-notice" class="hidden">★ ¡NUEVO RÉCORD! ★</p>
+          <form id="record-form" class="hidden" autocomplete="off">
+            <input id="record-name" type="text" maxlength="12" placeholder="Tu nombre" aria-label="Tu nombre" />
+            <button type="submit">Guardar</button>
+          </form>
+          <div data-records></div>
+        </div>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
   </div>
 
+  <script src="skins.js"></script>
+  <script src="records.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
