@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Skins](#skins)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -41,8 +42,9 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
+- **Menú de pausa** (reanudar, reiniciar y ver controles) y **Game Over** con opción de reinicio.
+- **Tema claro/oscuro** y **skins** seleccionables, con la preferencia guardada en el navegador.
 - **Nivel inicial** seleccionable (1 a 10) para la próxima partida.
-- **Pausa** y **Game Over** con opción de reinicio.
 
 ---
 
@@ -79,13 +81,36 @@ Después abre `http://localhost:8000` en el navegador.
 
 ## Controles
 
-| Tecla     | Acción                            |
-| --------- | --------------------------------- |
-| `←` / `→` | Mover la pieza horizontalmente    |
-| `↑` o `X` | Rotar la pieza en sentido horario |
-| `↓`       | Soft drop (bajar más rápido)      |
-| `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| Tecla        | Acción                            |
+| ------------ | --------------------------------- |
+| `←` / `→`    | Mover la pieza horizontalmente    |
+| `↑` o `X`    | Rotar la pieza en sentido horario |
+| `↓`          | Soft drop (bajar más rápido)      |
+| `Espacio`    | Hard drop (caída instantánea)     |
+| `P` o `Esc`  | Abrir / cerrar el menú de pausa   |
+
+### Menú de pausa
+
+Al pausar se abre un menú con:
+
+- **Reanudar**: vuelve a la partida (recibe el foco al abrir el menú).
+- **Reiniciar**: empieza una partida nueva sin recargar la página.
+- **Ver controles**: despliega la lista de teclas dentro del menú.
+
+Mientras el menú está abierto, ninguna tecla mueve la pieza. Al volver a la partida, las teclas que ya estaban pulsadas no se repiten hasta soltarlas.
+
+---
+
+## Skins
+
+El selector de la esquina superior derecha cambia la apariencia completa (piezas, tablero, página, panel y botones) sin recargar, incluso en mitad de una partida. La elección se guarda en `localStorage` (clave `skin`).
+
+| Skin      | Aspecto                                       | Tema claro/oscuro         |
+| --------- | --------------------------------------------- | ------------------------- |
+| Retro     | Bloques cuadrados y colores planos (original) | Ambos                     |
+| Neon      | Fondo negro y piezas con resplandor           | Siempre oscuro (bloquea el botón de tema) |
+| Pastel    | Colores suaves y bordes redondeados           | Ambos                     |
+| Pixel art | Textura pixelada sobre cada bloque            | Ambos                     |
 
 En los overlays de pausa y **Game Over** hay un selector de **Nivel inicial** (1 a 10). El cambio se aplica a la próxima partida, no a la que está en curso. Al elegir un valor con el ratón, el selector suelta el foco; con el teclado se elige con las flechas y se sale con `Enter`, `Espacio`, `Escape` o `Tab`.
 
@@ -93,7 +118,7 @@ En los overlays de pausa y **Game Over** hay un selector de **Nivel inicial** (1
 
 ## Cómo funciona
 
-El juego se compone de tres archivos que cooperan:
+El juego se compone de cuatro archivos que cooperan:
 
 ### 1. `index.html`
 
@@ -101,7 +126,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un menú de pausa (`#pause-menu`) y un overlay para el **GAME OVER** (`#overlay`).
 
 ### 2. `style.css`
 
@@ -121,6 +146,10 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Nivel y velocidad**: el nivel es el nivel inicial de la partida + `floor(lines / 10)`; la velocidad de caída (`dropIntervalFor`) es `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 
+### 4. `skins.js`
+
+Define `SKINS` (etiqueta, colores y función de dibujo de cada skin) y la skin activa, `currentSkin`. Se carga antes que `game.js`, cuyo `drawBlock` delega en ella; si una skin no define un color se usa el de `COLORS`. Los colores de la página se cambian en `style.css` con los selectores `[data-skin="…"]`.
+
 ### Flujo del juego
 
 ```
@@ -136,7 +165,7 @@ init()
      ├─ draw()  (grid + tablero + ghost + pieza actual)
      └─ requestAnimationFrame(loop)
 
-   keydown → mover / rotar / soft-drop / hard-drop / pausa
+   keydown → mover / rotar / soft-drop / hard-drop / menú de pausa
 ```
 
 Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
@@ -160,8 +189,9 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ```
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
-├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── style.css       # Estilos del juego, temas y skins
+├── skins.js        # Colores y dibujo de cada skin
+├── game.js         # Toda la lógica del Tetris
 └── README.md
 ```
 
@@ -176,7 +206,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `COLORS`       | Paleta base (skin Retro y respaldo)      | 7 colores             |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `MAX_START_LEVEL` | Nivel inicial más alto seleccionable  | `10`                  |
 | `dropIntervalFor` | Velocidad de caída en ms según nivel  | `1000` en el nivel 1  |
