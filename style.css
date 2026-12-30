@@ -9,10 +9,27 @@ body {
   color: #e0e0e0;
   font-family: system-ui, -apple-system, sans-serif;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   min-height: 100vh;
   user-select: none;
+}
+
+.game-title {
+  text-align: center;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  margin-bottom: 16px;
+}
+
+.title-claude {
+  color: #ff9e64;
+}
+
+.title-tetris {
+  color: #7aa2f7;
 }
 
 .wrapper {
