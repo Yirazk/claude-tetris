@@ -158,13 +158,10 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  const skin = SKINS[currentSkin];
+  const color = skin.colors[colorIndex] || COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  skin.draw(context, x * size, y * size, size, color);
   context.globalAlpha = 1;
 }
 
@@ -280,6 +277,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target.closest?.('input, select, textarea')) return;
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -306,26 +304,73 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 
-// ---- Tema claro/oscuro ----
+// ---- Tema claro/oscuro y skins ----
 const themeBtn = document.getElementById('theme-toggle');
+const skinSelect = document.getElementById('skin-select');
 let gridColor = '#22222e';
+
+function updateGridColor() {
+  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
+}
+
+// Redibuja con el aspecto actual, haya o no una partida empezada
+function redraw() {
+  if (board && current) {
+    draw();
+  } else {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawGrid();
+  }
+  if (next) drawNext();
+}
 
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   themeBtn.setAttribute('aria-pressed', String(t === 'light'));
   themeBtn.textContent = t === 'light' ? '☀️' : '🌙';
-  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
+  updateGridColor();
   try { localStorage.setItem('theme', t); } catch (e) {}
 }
 
 themeBtn.addEventListener('click', () => {
   applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
-  draw(); // redibuja la rejilla si el juego está en pausa
+  redraw(); // actualiza la rejilla si el juego está en pausa
   themeBtn.blur(); // evita que Space active el botón
+});
+
+function applySkin(name) {
+  currentSkin = Object.hasOwn(SKINS, name) ? name : 'retro';
+  document.documentElement.dataset.skin = currentSkin;
+  skinSelect.value = currentSkin;
+  // Neon es siempre oscuro: se bloquea el botón sin tocar el tema elegido
+  themeBtn.disabled = currentSkin === 'neon';
+  updateGridColor();
+  redraw();
+}
+
+for (const [id, skin] of Object.entries(SKINS)) {
+  skinSelect.add(new Option(skin.label, id));
+}
+
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+  try { localStorage.setItem('skin', currentSkin); } catch (e) {}
+  skinSelect.blur(); // evita que las flechas cambien la skin durante la partida
+});
+
+// Si el selector conserva el foco (se cerró sin elegir), una tecla de juego lo suelta
+skinSelect.addEventListener('keydown', e => {
+  if (!['KeyP', 'KeyX', 'Space', 'Escape'].includes(e.code)) return;
+  e.preventDefault(); // evita que la tecla abra la lista o elija otra skin
+  skinSelect.blur();
 });
 
 let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark'; } catch (e) {}
 applyTheme(savedTheme);
+
+let savedSkin = 'retro';
+try { savedSkin = localStorage.getItem('skin'); } catch (e) {}
+applySkin(savedSkin);
 
 init();
