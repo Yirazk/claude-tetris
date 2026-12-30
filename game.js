@@ -27,6 +27,7 @@ const PIECES = [
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
+const MAX_START_LEVEL = 10;
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -46,6 +47,8 @@ const pauseControlsBtn = document.getElementById('pause-controls-btn');
 const pauseControls = document.getElementById('pause-controls');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let startLevel = 1; // nivel elegido para la próxima partida
+let gameStartLevel; // nivel inicial de la partida en curso
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -98,6 +101,10 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+function dropIntervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
+
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -111,8 +118,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = gameStartLevel + Math.floor(lines / 10);
+    dropInterval = dropIntervalFor(level);
     updateHUD();
   }
 }
@@ -286,10 +293,11 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  gameStartLevel = startLevel;
+  level = gameStartLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
@@ -345,6 +353,34 @@ restartBtn.addEventListener('click', init);
 resumeBtn.addEventListener('click', togglePause);
 pauseRestartBtn.addEventListener('click', init);
 pauseControlsBtn.addEventListener('click', () => showControls(pauseControls.hidden));
+
+// ---- Nivel inicial ----
+// Rellena cada hueco [data-start-level] con un selector; todos comparten startLevel.
+const startLevelSelects = Array.from(document.querySelectorAll('[data-start-level]'), slot => {
+  const label = document.createElement('label');
+  label.className = 'start-level';
+  const select = document.createElement('select');
+  for (let n = 1; n <= MAX_START_LEVEL; n++) select.add(new Option(n, n));
+  select.value = startLevel;
+  let usingKeyboard = false;
+  select.addEventListener('pointerdown', () => { usingKeyboard = false; });
+  select.addEventListener('change', () => {
+    startLevel = Number(select.value);
+    for (const other of startLevelSelects) other.value = startLevel;
+    // con ratón devuelve ya el teclado al juego; con flechas se sigue eligiendo
+    if (!usingKeyboard) select.blur();
+  });
+  select.addEventListener('keydown', e => {
+    usingKeyboard = true;
+    if (['Enter', 'Space', 'Escape', 'KeyP'].includes(e.code)) {
+      e.preventDefault(); // Space no debe desplegar la lista
+      select.blur();
+    }
+  });
+  label.append('Nivel inicial', select);
+  slot.append(label);
+  return select;
+});
 
 // ---- Tema claro/oscuro y skins ----
 const themeBtn = document.getElementById('theme-toggle');
