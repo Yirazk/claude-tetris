@@ -84,6 +84,10 @@ jobs:
                - **Cómo verificarlo**
 
             Distingue lo que has comprobado en el código de lo que son hipótesis. Si falta información, di cuál.
+
+            Todo el texto de `diagnostico` se publica como comentario en GitHub, así que debe estar escrito
+            en Markdown compatible con GitHub (GitHub Flavored Markdown): encabezados `###` para las secciones,
+            listas, y bloques de código cerrados con su lenguaje (por ejemplo, ```js).
           claude_args: |
             --tools "Read,Glob,Grep"
             --permission-mode dontAsk
