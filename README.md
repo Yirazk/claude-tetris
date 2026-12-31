@@ -52,7 +52,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 
 ## Records
 
-Se guardan en el navegador (`localStorage`, clave `records`) y se muestran en la pantalla de Game Over.
+Se guardan en el navegador (`localStorage`, clave `records`) y se muestran en un panel a la izquierda del tablero, visible en la pantalla de inicio, durante la partida y en Game Over (en ventanas estrechas pasa debajo del juego).
 
 - **Top 5** ordenado por puntuación, con nombre, puntos, líneas y nivel. Si tu puntuación (mayor que 0) entra en la tabla, escribe tu nombre (máximo 12 caracteres) y pulsa `Enter` o **Guardar**. Si reinicias, recargas o cierras la página sin guardar, se guarda con lo escrito o como `Anónimo`.
 - **Mejor combo**: máximo de piezas consecutivas fijadas que limpian al menos una línea.

@@ -128,8 +128,28 @@ body {
   color: var(--title-tetris);
 }
 
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 20px;
+}
+
 .wrapper {
   position: relative;
+}
+
+/* a la izquierda del tablero; si no cabe, pasa debajo del juego */
+.records-panel {
+  order: -1;
+  width: 280px;
+}
+
+@media (max-width: 820px) {
+  .records-panel {
+    order: 0;
+  }
 }
 
 .game-container {
